@@ -138,6 +138,7 @@ sumfun <- function(x, ...){
 ann.effort <- doBy::summaryBy(effort ~ year + lat + lon + vessel, FUN=sum, data=sqd.logbook)
 
 ### Exclude and idendify effort made inland using Ocean shape file to obtain intersection ###
+sf::sf_use_s2(FALSE)
 ocean.shp <- sf::read_sf(here::here("Data", "ne_10m_ocean", "ne_10m_ocean.shp"))
 ann.effort.sf <- sf::st_as_sf(ann.effort, coords = c("lon", "lat"), crs = 4326, na.fail = FALSE)
 ann.effort.sf.ocean <- ann.effort.sf[ocean.shp, ]
