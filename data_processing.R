@@ -41,6 +41,12 @@ sumfun <- function(x, ...){
 }
 
 
+### Read PacFIN data by vessels ###
+PacFIN_vessels <- read.csv(file = "G:/.shortcut-targets-by-id/1pJjy45KdwUX5VR8XqghuA5D-xC8bMshI/COCA_forage/Pacfin data/FutureSeasIII_2010_2020.csv")
+
+
+
+
 ### Read ACL data and merge with PacFIN ###
 ## Note: Squid is straightforward as it is a constant cap, the sardine one depends on the estimated biomass.
 ## Also when the directed fishery is closed, some incidental catch is still allowed, hence the two columns. 
@@ -71,10 +77,17 @@ ACL_psdn$CA_LE_PSDN <- as.numeric(ACL_psdn$CA_LE_PSDN)
 ACL_psdn_annual <- summaryBy(ACL_PSDN + ACT_PSDN + CA_LE_PSDN + OR_LE_PSDN + WA_LE_PSDN ~ Year, FUN=sumfun, data=ACL_psdn)
 ACL_msqd_annual <- summaryBy(ACL_MSQD + CA_LE_MSQD ~ Year, FUN=meanfun, data=ACL_msqd)
 
-  
 
-### Read PacFIN data for California ###
-PacFIN_data_C <- read.csv(file = here("Data", "ALL005-C-1980---2021.csv"))
+
+
+
+
+
+
+
+
+
+
 PacFIN_data_C <- PacFIN_data_C %>%
   filter(str_detect(MANAGEMENT_GROUP_CODE, "SUBTOTAL", negate = TRUE))
 PacFIN_data_C <- melt(PacFIN_data_C, id.vars = c("LANDING_YEAR", "PACFIN_SPECIES_CODE", "PACFIN_SPECIES_COMMON_NAME", "AGENCY_CODE", "COMPLEX", "MANAGEMENT_GROUP_CODE"))
