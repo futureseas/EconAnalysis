@@ -641,12 +641,34 @@ fit_qMSQD_FINAL_endog <-
       control = list(max_treedepth = 15, adapt_delta = 0.99),
       file = "Estimations/fit_qMSQD_FINAL_endog")
 
+# fit_qMSQD_FINAL_endog <- add_criterion(fit_qMSQD_FINAL_endog, "loo", overwrite = TRUE, moment_match=TRUE)
+# LOO(fit_qMSQD_FINAL_endog)  
 
 #### Add PSDN interaction effects
-landing_model_Interaction <- bf(log(MSQD_Landings) ~ 
+landing_model_PSDNInteraction <- bf(log(MSQD_Landings) ~ 
             1 + MSQD_SPAWN_SDM_90_z + MSQD_Price_z + Length_z + PSDN_SDM_60_z:PSDN.Open:MSQD_SPAWN_SDM_90_z +
            (1 + MSQD_SPAWN_SDM_90_z + MSQD_Price_z + Length_z + PSDN_SDM_60_z:PSDN.Open:MSQD_SPAWN_SDM_90_z | cluster) + 
            (1 + MSQD_SPAWN_SDM_90_z + MSQD_Price_z + Length_z + PSDN_SDM_60_z:PSDN.Open:MSQD_SPAWN_SDM_90_z | port_ID))
+
+fit_qMSQD_FINAL_endog_PSDNInteraction <-
+  brm(data = dataset_msqd_landing,
+      family = gaussian,
+      price_model + landing_model_PSDNInteraction + set_rescor(TRUE),
+      prior = c(# E model
+        prior(normal(0, 1), class = b, resp = MSQDPricez),
+        prior(exponential(1), class = sigma, resp = MSQDPricez),
+        # W model
+        prior(normal(0, 1), class = b, resp = logMSQDLandings),
+        prior(exponential(1), class = sigma, resp = logMSQDLandings),
+        # rho
+        prior(lkj(2), class = rescor)),
+      iter = 2000, warmup = 1000, chains = 4, cores = 4,
+      control = list(max_treedepth = 15, adapt_delta = 0.99),
+      file = "Estimations/fit_qMSQD_FINAL_endog_PSDNInteraction")
+
+# fit_qMSQD_FINAL_endog <- add_criterion(fit_qMSQD_FINAL_endog, "loo", overwrite = TRUE, moment_match=TRUE)
+# LOO(fit_qMSQD_FINAL_endog)                              
+
 
 
 #### Add NANC interaction effects
@@ -671,9 +693,7 @@ fit_qMSQD_FINAL_endog <- readRDS(here::here("Estimations", "fit_qMSQD_endog.RDS"
 ## LOO comparision between models 
 
 
-# fit_qMSQD_FINAL_endog <- add_criterion(fit_qMSQD_FINAL_endog, "loo", overwrite = TRUE, moment_match=TRUE)
-# LOO(fit_qMSQD_FINAL_endog)                              
-
+ 
 
 
 LOO_compare <- 
