@@ -69,9 +69,7 @@ dataset_msqd <- dataset %>%
   drop_na()
 
 
-## install.packages(c("fastDummies", "recipes"))
-# library('fastDummies')
-# dataset_msqd <- dummy_cols(dataset_msqd, select_columns = 'cluster')
+
 
 #### Convert variables to factor #### HERE I CHANGE THE ID
 dataset_msqd$port_ID            <- factor(dataset_msqd$PORT_AREA_CODE)
@@ -136,6 +134,11 @@ rm(pDataset)
 
 ## -------------------------------------------------------------------
 ### Market squid landing model ###
+
+## install.packages(c("fastDummies", "recipes"))
+# library('fastDummies')
+# dataset_msqd <- dummy_cols(dataset_msqd, select_columns = 'cluster')
+
 write.csv(dataset_msqd_landing,"C:\\Data\\PacFIN data\\dataset_estimation_MSQD.csv", row.names = FALSE)
 
 price_model   <- bf(MSQD_Price_z ~ 1 + Price.Fishmeal.AFI_z + (1 | port_ID))

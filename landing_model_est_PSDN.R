@@ -63,11 +63,6 @@ dataset_psdn <- dataset %>%
            PORT_AREA_CODE == "SDA") %>% drop_na()
  
 
-
-## install.packages(c("fastDummies", "recipes"))
-# library('fastDummies')
-# dataset_msqd <- dummy_cols(dataset_msqd, select_columns = 'cluster')
-
 #### Convert variables to factor #### HERE I CHANGE THE ID
 dataset_psdn$port_ID            <- factor(dataset_psdn$PORT_AREA_CODE)
 dataset_psdn$cluster            <- factor(dataset_psdn$group_all)
