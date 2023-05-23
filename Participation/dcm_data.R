@@ -102,10 +102,9 @@ wind <- wind_2020_2020 %>%
   select(c("PORT_AREA_CODE", "set_date", "wind_max_220_mh")) %>% 
   unique()
 
-samps <- merge(samps, wind, by = (c('set_date', 'PORT_AREA_CODE')), all.x = TRUE, all.y = FALSE) 
-# %>%
+samps <- merge(samps, wind, by = (c('set_date', 'PORT_AREA_CODE')), all.x = TRUE, all.y = FALSE) %>%
 #   mutate(wind_mean_220_mh = ifelse(selection == "No-Participation", 0, wind_mean_220_mh)) %>%
-#   mutate(wind_max_220_mh = ifelse(selection == "No-Participation", 0, wind_max_220_mh))
+  mutate(wind_max_220_mh = ifelse(selection == "No-Participation", 0, wind_max_220_mh))
 rm(wind, wind_2020_2020)
                 
 #-------------------------------------------------------------------
@@ -262,6 +261,7 @@ samps <- samps %>%
   dplyr::mutate(WA.Closure = ifelse(lubridate::month(set_date) >= 1 & lubridate::month(set_date) <= 3 &
             (PORT_AREA_CODE == "CLW" | PORT_AREA_CODE == "CWA" | PORT_AREA_CODE == "NPS" |
              PORT_AREA_CODE == "SPS" | PORT_AREA_CODE == "WA5"), 1, 0)) %>%
+  dplyr::mutate(WA.Closure = ifelse(selection == "No-Participation", 0, WA.Closure)) %>%
   dplyr::mutate(WA.Closure.PSDN = WA.Closure * dPSDN)
 
 
@@ -279,47 +279,54 @@ samps <- samps %>%
 
 rdo <- samps %>% dplyr::select(fished, fished_haul, selection, fished_VESSEL_NUM, set_date, 
                                wind_max_220_mh, dummy_prev_days, dummy_prev_year_days, dummy_last_day, 
-                               dummy_miss, mean_rev, mean_rev_adj, cost_port_to_catch_area, 
-                               cost_port_to_cog, travel_cost, dummy_miss_cost_cog, dummy_miss_cost_ca,
-                               dummy_miss_cost, PSDN.Closure, WA.Closure.PSDN, MSQD.Closure, 
-                               MSQD.Weekend, Weekend, dParticipate)
+                               mean_rev_adj, cost_port_to_catch_area, cost_port_to_cog, travel_cost,
+                               PSDN.Closure, WA.Closure.PSDN, MSQD.Closure, MSQD.Weekend, Weekend, 
+                               dParticipate)
+rm(samps)
 
-saveRDS(rdo, file = "C:\\GitHub\\EconAnalysis\\Participation\\rdo_c4.rds")
-
-
-#-----------------------------------------------
-## Drop choice occasions that received no choice
+#-----------------------------------------------------------------
+## Drop choice occasions that received no choice (none of them...)
 
 rdo2 <- rdo %>%
   group_by(fished_haul) %>%
   mutate(full = sum(fished)) %>%
   filter(full!=0) %>%
   select(-c(full))
-
+rm(rdo)
 
 #----------------------------------------------------
-## Check hauls in same day (filter trips in same day)???
+## Exclude NA winds (previous problem with ports...) NONE!
 
-fished_haul_select <- rdo2 %>%
+rdo_vessels_out <- rdo2 %>% filter(is.na(wind_max_220_mh)) %>% select(fished_haul) %>% unique()
+`%ni%` <- Negate(`%in%`)
+rdo3 <- data.table::setDT(rdo2)[fished_haul %ni% rdo_vessels_out$fished_haul]
+rm(rdo2, rdo_vessels_out)
+
+
+#------------------------------------------------------
+# Check hauls in same day (filter trips in same day)???
+
+fished_haul_select <- rdo3 %>%
   group_by(fished_VESSEL_NUM, set_date) %>%
   mutate(ncount = n()) %>%
   ungroup() %>% dplyr::filter(ncount == min(ncount)) %>%
   select('fished_haul') %>%
   unique()
-rdo2 <- data.table::setDT(rdo2)[fished_haul %chin% fished_haul_select$fished_haul]
+rdo_R <- data.table::setDT(rdo3)[fished_haul %chin% fished_haul_select$fished_haul]
+rm(fished_haul_select, rdo3)
+
+
+#------------------------------------------------------
+## Save data to use in R
+
+saveRDS(rdo_R, file = "C:\\GitHub\\EconAnalysis\\Participation\\rdo_R_c4.rds")
 
 
 #----------------------------------------------------
-## Exclude NA winds (previous problem with ports...)
+## Stata data
 
-rdo_vessels_out <- rdo2 %>% filter(is.na(wind_max_220_mh)) %>% select(fished_haul) %>% unique()
-`%ni%` <- Negate(`%in%`)
-rdo3 <- data.table::setDT(rdo2)[fished_haul %ni% rdo_vessels_out$fished_haul]
-
-
-#----------------------------------------------------------
-## Organize data for estimation
-rdo4 <- as.data.frame(rdo3[order(rdo3$fished_VESSEL_NUM, rdo3$fished_haul, -rdo3$fished),]) %>%
+# Organize data for Stata estimation
+rdo_Stata <- as.data.frame(rdo_R[order(rdo_R$fished_VESSEL_NUM, rdo_R$fished_haul, -rdo_R$fished),]) %>%
   drop_na() %>%
   group_by(fished_VESSEL_NUM) %>%
   dplyr::mutate(fished_VESSEL_ID = cur_group_id()) %>%
@@ -328,60 +335,9 @@ rdo4 <- as.data.frame(rdo3[order(rdo3$fished_VESSEL_NUM, rdo3$fished_haul, -rdo3
   dplyr::mutate(time = cur_group_id()) %>%
   ungroup() %>% dplyr::select(-c('set_date')) 
 
-
-#----------------------------------------------------------
 ## Save data to run with Stata
-
-write.csv(rdo4,"C:\\GitHub\\EconAnalysis\\Data\\sampled_mixed_logit_data.csv", row.names = FALSE)
-
-
+write.csv(rdo_Stata,"C:\\GitHub\\EconAnalysis\\Participation\\dcm_data.csv", row.names = FALSE)
+saveRDS(rdo_Stata, file = "C:\\GitHub\\EconAnalysis\\Participation\\rdo_Stata_c4.rds")
 
 
-# #-----------------------------#
-# ## Fit discrete choice model ##
-# #-----------------------------#
-# 
-# ## Create mlogit.data 
-# library(mlogit)
-# the_tows <- mlogit.data(rdo4, shape = 'long', choice = 'fished', alt.var = 'selection', 
-#                           id.var = "fished_VESSEL_NUM", chid.var = "fished_haul")
-# 
-# ## Fit model
-
-## mFormula(fished ~ Generic coeff (alt variable) | Individual variable | Alternative specific coefficient )
-
-# f <- mFormula(fished ~ wind_max_220_mh + dummy_prev_days + dummy_prev_year_days + dummy_miss + mean_rev_adj + PSDN.Closure + dParticipate | 0 | 0)
-# head(model.matrix(f, the_tows))
-
-# res <- mlogit(f, the_tows, reflevel = 'No-Participation', rpar=c(dParticipate = "n"), 
-#   R = 100, halton = NA, panel = TRUE)
-# 
-# 
-# summary(res)
-# 
-# 
-#               
-# #---------------------------------------#
-# ## Generate and format the predictions ##
-# #---------------------------------------#
-# 
-# fits <- fitted(res2, outcome = FALSE)
-# mfits <- reshape2::melt(fits) %>%
-#   dplyr::rename(fished_haul = Var1) %>%
-#   dplyr::rename(selection_pred = Var2)
-# 
-# ## Compare to correct prediction using max probability value
-# pred_tows <- mfits %>% group_by(fished_haul) %>% filter(value == max(value)) %>% as.data.frame
-# pred_tows <- merge(rdo4, pred_tows, by = "fished_haul") %>% 
-#   filter(fished == TRUE) %>%
-#   mutate(correct = ifelse(selection_pred == selection, 1, 0))
-#   sum(pred_tows$correct) / nrow(pred_tows) # 60% accuracy!
-# 
-# 
-# pred_tows2 <- mfits %>% group_by(fished_haul) %>% filter(value == max(value)) %>% as.data.frame
-# pred_tows2 <- merge(rdo4, pred_tows2, by = "fished_haul") %>% 
-#   filter(fished == TRUE) %>%
-#   mutate(correct = ifelse(selection_pred == selection, 1, 0)) %>%
-#   filter(selection != "No-Participation")
-#   sum(pred_tows2$correct) / nrow(pred_tows2) ## 52% accuracy!
 
