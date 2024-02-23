@@ -9,9 +9,7 @@ clear all
 
 
 ** Import data
-// import delimited "C:\Data\PacFIN data\rdo_Stata_c5_full.csv"
-// save "C:\Data\PacFIN data\rdo_Stata_c5_full.dta", replace
-use "C:\Data\PacFIN data\rdo_Stata_c5_full.dta", clear
+import delimited "C:\Data\PacFIN data\rdo_Stata_c5_full.csv"
 
 ** Add addtional variables
 gen psdnclosured2 = psdnclosured - psdntotalclosured
@@ -84,7 +82,8 @@ keep if selection == "SBA-MSQD" | selection == "MNA-MSQD" | ///
 		selection == "CLW-PSDN" | selection == "LAA-PSDN" | ///
 		selection == "CWA-ALBC" | ///
 		selection == "LAA-CMCK" | selection == "SBA-CMCK" | ///
-		selection == "LAA-NANC" | selection == "No-Participation" | ///
+		selection == "No-Participation" | ///
+		selection == "LAA-NANC" | ///
 		selection == "CLW-DCRB" | selection == "CWA-DCRB"
 
 ** Drop cases with no choice selected
@@ -95,13 +94,11 @@ tab check_if_choice
 keep if check_if_choice
 tab check_if_choice
 
-
 *** Base model to compute R2
 set processors 4
 asclogit fished, base("No-Participation")  alternatives(selection) case(fished_haul) 
 estimates store base
 scalar ll0 = e(ll)
-
 
 *** Set nested logit
 cap drop port
@@ -113,21 +110,24 @@ nlogitgen port = selection( ///
 	PSDN: CLO-PSDN | CWA-PSDN | CLW-PSDN | LAA-PSDN, ///
 	ALBC: CWA-ALBC, ///
 	CMCK: LAA-CMCK | SBA-CMCK, ///
-	NANC: LAA-NANC, ///
 	DCRB: CLW-DCRB | CWA-DCRB, ///
+	NANC: LAA-NANC, ///
 	NOPORT: No-Participation)
 nlogitgen partp = port(PART: MSQD | PSDN | ALBC | CMCK | NANC, PART_CRAB: DCRB, NOPART: NOPORT)
 nlogittree selection port partp, choice(fished) case(fished_haul) 
 constraint 1 [/port]DCRB_tau = 1
 constraint 2 [/port]CMCK_tau = 1
 
-/* 
+
 nlogit fished mean_avail mean_price2 wind_max_220_mh dist_to_cog dist_port_to_catch_area_zero ///
 		psdnclosured dummy_last_day unem_rate d_d d_pd d_cd d_pcd /// 
 		|| partp: , base(NOPART) || port: weekend, base(NOPORT) || selection: , ///
 	base("No-Participation") case(fished_haul) constraints(1) vce(cluster fished_vessel_id)
 matrix start=e(b)
 estimates save ${results}nlogit_FULL_C5_v1.ster, replace
+
+
+
 
 // + Crab closure (problem: backed-up last iteration)
 nlogit fished mean_avail mean_price2 wind_max_220_mh dist_to_cog dist_port_to_catch_area_zero ///
@@ -188,20 +188,53 @@ estimates save ${results}nlogit_FULL_C5_v5.ster, replace
 // replace d_pd  = (d_missing_p == 1 & d_missing == 0 & d_missing_d == 1) 
 // replace d_pcd = (d_missing_p == 1 & d_missing == 1 & d_missing_d == 1) 
 estimates use ${results}nlogit_FULL_C5_v4.ster
-
-
 matrix start=e(b)
 // gen d_dcrb = (selection == "CLW-DCRB" | selection == "CWA-DCRB")
 // gen mean_price_dcrb = mean_price * d_dcrb
 
+
 nlogit fished mean_avail mean_price2 wind_max_220_mh dist_to_cog dist_port_to_catch_area_zero ///
-		unem_rate dummy_last_day psdnclosured msqdclosured dcrbclosurewad waclosured ///
-		d_c d_d d_p d_cd d_pc d_pd d_pcd  /// 
+		psdnclosured dummy_last_day unem_rate d_d d_pd d_cd dcrbclosurewad msqdclosured /// 
 		|| partp: , base(NOPART) || port: weekend, base(NOPORT) || selection: , ///
-	base("No-Participation") case(fished_haul) constraints(1 2) vce(cluster fished_vessel_id) ///
+	base("No-Participation") case(fished_haul) constraints(1 2) vce(cluster fished_vessel_id) 
+
+
+
+
+	///
 	from(start, skip)
-matrix start=e(b)
-estimates save ${results}nlogit_FULL_C5_v6.ster, replace
+
+nlogit fished mean_avail mean_price2 wind_max_220_mh dist_to_cog dist_port_to_catch_area_zero ///
+		unem_rate dummy_last_day psdnclosured msqdclosured dcrbclosurewad d_d d_cd d_pd d_pcd /// 
+		|| partp: , base(NOPART) || port: weekend, base(NOPORT) || selection:  , ///
+	base("No-Participation") case(fished_haul) constraints(1) vce(cluster fished_vessel_id) ///
+	from(start, skip)
+estimates save ${results}nlogit_FULL_C5_v7.ster, replace
+estimates store B2
+lrtest B1 B2, force
+
+nlogit fished mean_avail mean_price2 wind_max_220_mh dist_to_cog dist_port_to_catch_area_zero ///
+		unem_rate dummy_last_day psdnclosured msqdclosured dcrbclosurewad d_d d_cd d_pd d_pcd waclosured /// 
+		|| partp: , base(NOPART) || port: weekend, base(NOPORT) || selection:  , ///
+	base("No-Participation") case(fished_haul) constraints(1) vce(cluster fished_vessel_id) ///
+	from(start, skip)
+estimates save ${results}nlogit_FULL_C5_v7.ster, replace
+estimates store B2
+lrtest B1 B2, force
+
+
+
+nlogit fished mean_avail mean_price2 wind_max_220_mh dist_to_cog dist_port_to_catch_area_zero ///
+		unem_rate psdnclosured msqdclosured dcrbclosurewad d_d d_cd d_pd  /// 
+		|| partp: , base(NOPART) || port: weekend, base(NOPORT) || selection:  , ///
+	base("No-Participation") case(fished_haul) constraints(1) vce(cluster fished_vessel_id) ///
+	from(start, skip)
+estimates save ${results}nlogit_FULL_C5_v8.ster, replace
+
+
+
+
+
 preserve
 	qui predict phat
 	by fished_haul, sort: egen max_prob = max(phat) 
@@ -485,7 +518,7 @@ preserve
 restore
 
 *****************************************************************************************************************************
-estimates use ${results}nlogit_FULL_C5_v5.ster
+estimates use ${results}nlogit_FULL_C5_v4.ster
 estimates store B5
 estimates describe B5
 estimates replay B5
