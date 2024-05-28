@@ -167,63 +167,15 @@ estimates store B1
 lrtest base B1, force
 
 
-tab d_hist_selection
-nlogit fished mean_avail  wind_max_220_mh dist_to_cog dist_port_to_catch_area_zero ///
-	dcrbclosurewad d_hist_selection unem_rate d_d /// 
-	|| partp: psdnclosure mean_price, base(NOPART) || port: weekend , base(NOPORT) || selection: , ///
-	base("No-Participation") case(fished_haul) constraints(1 2) vce(cluster fished_vessel_anon) from(start, skip)
-estimates save ${results}nlogit_FULL_C6_hist.ster, replace
+// tab d_hist_selection
+// nlogit fished mean_avail  wind_max_220_mh dist_to_cog dist_port_to_catch_area_zero ///
+// 	dcrbclosurewad d_hist_selection unem_rate d_d /// 
+// 	|| partp: psdnclosure mean_price, base(NOPART) || port: weekend , base(NOPORT) || selection: , ///
+// 	base("No-Participation") case(fished_haul) constraints(1 2) vce(cluster fished_vessel_anon) from(start, skip)
+// estimates save ${results}nlogit_FULL_C6_hist.ster, replace
 estimates use ${results}nlogit_FULL_C6_hist.ster
 estimates store B2
 lrtest B1 B2, force
-
-
-*****************************************************************************************************************************
-estimates use ${results}nlogit_FULL_C5_v14.ster
-estimates store B14
-estimates describe B14
-estimates replay B14
-di "R2-McFadden = " 1 - (e(ll)/ll0)
-estadd scalar r2 = 1 - (e(ll)/ll0): B14
-lrtest base B14, force
-estadd scalar lr_p = r(p): B14
-estat ic, all
-matrix S = r(S)
-estadd scalar aic = S[1,5]: B14
-estadd scalar bic = S[1,6]: B14
-estadd scalar aicc = S[1,7]: B14
-estadd scalar caic = S[1,8]: B14
-preserve
-	qui predict phat
-	by fished_haul, sort: egen max_prob = max(phat) 
-	drop if max_prob != phat
-	by fished_haul, sort: gen nvals = _n == 1 
-	count if nvals
-	dis _N
-	gen selection_hat = 1
-	egen count1 = total(fished)
-	dis count1/_N*100 "%"
-	estadd scalar perc1 = count1/_N*100: B14
-	drop if selection == "No-Participation"
-	egen count2 = total(fished)
-	dis _N
-	dis count2/_N*100 "%"
-	estadd scalar perc2 = count2/_N*100: B14
-restore
-
-
-
-*****************************************************************************************************************************
-*** Save model
-
-esttab  B1 B2 B3 B4 B5 B6 using "G:\My Drive\Tables\Participation\nested_logit_FULL_${S_DATE}_C5.rtf", ///
-		starlevels(* 0.10 ** 0.05 *** 0.01) ///
-		label title("Table. Nested Logit.") /// 
-		stats(N r2 perc1 perc2 perc3 perc4 lr_p aicc caic, fmt(0 3) ///
-			labels("Observations" "McFadden R2" "Predicted choices (%)" "- Excl. No-Participation (%)" ///
-			"Predicted choices (%) -- No SD" "- Excl. No-Participation (%) -- No SD" "LR-test" "AICc" "CAIC" ))  ///
-		replace nodepvars b(%9.3f) not nomtitle nobaselevels se noconstant
- 
 
 
 
