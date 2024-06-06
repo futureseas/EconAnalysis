@@ -356,32 +356,32 @@ library(brms)
 rm(list = ls())
 gc()
 
-## Load data
-annual.part <- readRDS("C:/Data/PacFIN data/annual_part.RDS") %>% 
-    mutate(mean_COG = ifelse(is.na(mean_COG), mean(mean_COG, na.rm=TRUE), mean_COG)) %>%
-    mutate(mean_HHI = ifelse(is.na(mean_HHI), 0, mean_HHI)) %>%
-    mutate(mean_LI  = ifelse(is.na(mean_LI), 0, mean_LI)) %>%
-    mutate(PSDN.Closure = as.factor(ifelse(set_year_actual >= 2015, 1, 0))) %>%
-    mutate(years_active = years_active - active_year) 
-
-## Calculate weight averages for prices and SDM
-annual.part <- annual.part %>%
-  mutate(mean_SDM = ifelse(group_all == 4, mean_PSDN_SDM * 0.0608 + mean_MSQD_SDM * 0.9005 + mean_NANC_SDM * 0.0101, 
-                    ifelse(group_all == 5, mean_PSDN_SDM * 0.3132 + mean_MSQD_SDM * 0.5222 + mean_NANC_SDM * 0.0014, 
-                    ifelse(group_all == 6, mean_PSDN_SDM * 0.7960 + mean_MSQD_SDM * 0.0028 + mean_NANC_SDM * 0.1288,
-                    ifelse(group_all == 7, mean_PSDN_SDM * 0.2005 + mean_MSQD_SDM * 0.3092 + mean_NANC_SDM * 0.1927, 
-                           NA))))) %>%
-  mutate(mean_PRICE = ifelse(group_all == 4, mean_PSDN_PRICE * 0.0608 + mean_MSQD_PRICE * 0.9005 + mean_NANC_PRICE * 0.0101,		
-                      ifelse(group_all == 5, mean_PSDN_PRICE * 0.3132 + mean_MSQD_PRICE * 0.5222 + mean_NANC_PRICE * 0.0014,
-                      ifelse(group_all == 6, mean_PSDN_PRICE * 0.7960 + mean_MSQD_PRICE * 0.0028 + mean_NANC_PRICE * 0.1288,
-                      ifelse(group_all == 7, mean_PSDN_PRICE * 0.2005 + mean_MSQD_PRICE * 0.3092 + mean_NANC_PRICE * 0.1927,
-                           NA))))) %>%
-  mutate(mean_unem = ifelse(group_all == 4, 0.93 * mean_unem.CA + 0.01 * mean_unem.OR, 
-                     ifelse(group_all == 5, 0.54 * mean_unem.CA + 0.21 * mean_unem.OR + 0.21 * mean_unem.WA,
-                     ifelse(group_all == 6, 0.44 * mean_unem.OR + 0.55 * mean_unem.WA,
-                     ifelse(group_all == 7, 0.95 * mean_unem.CA,
-                            NA))))) %>%
-  dplyr::filter(group_all == 4 | group_all == 5 | group_all == 6 | group_all == 7) %>% drop_na()
+# ## Load data
+# annual.part <- readRDS("C:/Data/PacFIN data/annual_part.RDS") %>% 
+#     mutate(mean_COG = ifelse(is.na(mean_COG), mean(mean_COG, na.rm=TRUE), mean_COG)) %>%
+#     mutate(mean_HHI = ifelse(is.na(mean_HHI), 0, mean_HHI)) %>%
+#     mutate(mean_LI  = ifelse(is.na(mean_LI), 0, mean_LI)) %>%
+#     mutate(PSDN.Closure = as.factor(ifelse(set_year_actual >= 2015, 1, 0))) %>%
+#     mutate(years_active = years_active - active_year) 
+# 
+# ## Calculate weight averages for prices and SDM
+# annual.part <- annual.part %>%
+#   mutate(mean_SDM = ifelse(group_all == 4, mean_PSDN_SDM * 0.0608 + mean_MSQD_SDM * 0.9005 + mean_NANC_SDM * 0.0101, 
+#                     ifelse(group_all == 5, mean_PSDN_SDM * 0.3132 + mean_MSQD_SDM * 0.5222 + mean_NANC_SDM * 0.0014, 
+#                     ifelse(group_all == 6, mean_PSDN_SDM * 0.7960 + mean_MSQD_SDM * 0.0028 + mean_NANC_SDM * 0.1288,
+#                     ifelse(group_all == 7, mean_PSDN_SDM * 0.2005 + mean_MSQD_SDM * 0.3092 + mean_NANC_SDM * 0.1927, 
+#                            NA))))) %>%
+#   mutate(mean_PRICE = ifelse(group_all == 4, mean_PSDN_PRICE * 0.0608 + mean_MSQD_PRICE * 0.9005 + mean_NANC_PRICE * 0.0101,		
+#                       ifelse(group_all == 5, mean_PSDN_PRICE * 0.3132 + mean_MSQD_PRICE * 0.5222 + mean_NANC_PRICE * 0.0014,
+#                       ifelse(group_all == 6, mean_PSDN_PRICE * 0.7960 + mean_MSQD_PRICE * 0.0028 + mean_NANC_PRICE * 0.1288,
+#                       ifelse(group_all == 7, mean_PSDN_PRICE * 0.2005 + mean_MSQD_PRICE * 0.3092 + mean_NANC_PRICE * 0.1927,
+#                            NA))))) %>%
+#   mutate(mean_unem = ifelse(group_all == 4, 0.93 * mean_unem.CA + 0.01 * mean_unem.OR, 
+#                      ifelse(group_all == 5, 0.54 * mean_unem.CA + 0.21 * mean_unem.OR + 0.21 * mean_unem.WA,
+#                      ifelse(group_all == 6, 0.44 * mean_unem.OR + 0.55 * mean_unem.WA,
+#                      ifelse(group_all == 7, 0.95 * mean_unem.CA,
+#                             NA))))) %>%
+#   dplyr::filter(group_all == 4 | group_all == 5 | group_all == 6 | group_all == 7) %>% drop_na()
            
            
 # ##  Estimate Bayesian model
