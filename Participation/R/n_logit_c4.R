@@ -284,3 +284,18 @@ apollo_saveOutput(model,saveOutput_settings = list(printT1=1))
 ### Print outputs of additional diagnostics to new output file (remember to close file writing when complete)
 apollo_sink()
 
+
+# ################################################################# #
+##### Create Table                                               ####
+# ################################################################# #
+
+summary_results <- summary(model)
+estimates <- summary_results$   # Parameter estimates
+p_values = summary_results$pValue     # p-values
+
+
+
+
+
+
+
