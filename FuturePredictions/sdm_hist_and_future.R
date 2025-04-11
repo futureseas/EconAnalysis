@@ -1,150 +1,103 @@
-## Add Agency code...
-
-library(tidyverse)
 library(ncdf4)
-library(geosphere)
-library(lubridate)
-library(here)
-library(readxl)
+library(data.table)
 library(dplyr)
+library(geosphere)
+library(furrr)
+library(here)
+library(reshape2)
+library(lubridate)
+library(progressr)
 
-rm(list=ls())
-gc()
+# Setup parallel plan
+plan(multisession, workers = parallel::detectCores())
+handlers(global = TRUE)
 
-SDM_port <- tibble(LANDING_YEAR = integer(),
-                   LANDING_MONTH = integer(),
-                   PORT_NAME = character(),
-                   AGENCY_CODE = character(),
-                   SDM_60 = numeric())
+# Load static data
+port_codes <- fread("C:/GitHub/EconAnalysis/Data/Ports/Ports.landing.FF.csv")
+ports_coord <- fread(here("Data", "Ports", "port_names.csv"))
+ports <- merge(port_codes, ports_coord, by = c("PORT_NAME", "AGENCY_CODE")) |> na.omit()
+port_locs <- ports[, .(AGENCY_CODE, PORT_NAME, Latitude, Longitude)]
 
-# Obtain port names used to land species of interest
-port_codes <- read.csv("C:\\GitHub\\EconAnalysis\\Data\\Ports\\Ports.landing.FF.csv")
+distLand <- fread(here("FuturePredictions", "DistLandROMSPoints.csv"))[, .(lon, lat, distLand)]
+grid <- unique(distLand[, .(lon, lat)])
 
-# Load port coordinates
-ports_coord <- read.csv(here::here("Data", "Ports", "port_names.csv"))
+# 📍 Precompute distance to ports
+dist_list <- lapply(1:nrow(port_locs), function(i) {
+  port <- port_locs[i]
+  dists <- distHaversine(matrix(c(grid$lon, grid$lat), ncol = 2),
+                         c(port$Longitude, port$Latitude)) / 1000
+  data.table(
+    lon = grid$lon,
+    lat = grid$lat,
+    PORT_NAME = port$PORT_NAME,
+    AGENCY_CODE = port$AGENCY_CODE,
+    dist = dists
+  )
+})
+port_dists <- rbindlist(dist_list)
+near_ports <- port_dists[dist <= 60]
 
-# Merge coordinates with selected ports
-ports <- merge(x=port_codes,y=ports_coord, by=c("PORT_NAME", "AGENCY_CODE"),all.x=TRUE, all.y=FALSE) %>%
-  drop_na()
+# Merge port distances into grid
+setkey(near_ports, lon, lat)
+setkey(distLand, lon, lat)
+grid <- merge(distLand, near_ports, by = c("lon", "lat"))
 
+# 🔁 Process each (year, month) in parallel
+years <- 2070:2090
+months <- 1:12
+year_months <- CJ(year = years, month = months)
 
-dat <- nc_open("C:\\Data\\Future Projections CPS SC-GAMs ROMS Domain\\albSDMs_proj_1_2070.nc")
+with_progress({
+  results <- future_map(year_months, function(ym) {
+    y <- ym$year; m <- ym$month
+    nc_path <- sprintf("C:/Data/Future Projections CPS SC-GAMs ROMS Domain/sardine/sardSDMs_proj_%d_%d.nc", m, y)
+    if (!file.exists(nc_path)) return(NULL)
+    
+    dat <- nc_open(nc_path)
+    lon <- ncvar_get(dat, "lon")
+    lat <- ncvar_get(dat, "lat")
+    tim <- ncvar_get(dat, "time")
+    predGFDL <- ncvar_get(dat, "predGAMBOOST_GFDL")
+    predIPSL <- ncvar_get(dat, "predGAMBOOST_IPSL")
+    predHADL <- ncvar_get(dat, "predGAMBOOST_HADL")
+    nc_close(dat)
+    
+    # Add dimension names and melt
+    dimnames(predGFDL) <- list(lon = lon, lat = lat, time = tim)
+    dimnames(predIPSL) <- list(lon = lon, lat = lat, time = tim)
+    dimnames(predHADL) <- list(lon = lon, lat = lat, time = tim)
+    
+    gfdl_dt <- melt(predGFDL, value.name = "GFDL")
+    ipsl_dt <- melt(predIPSL, value.name = "IPSL")
+    hadl_dt <- melt(predHADL, value.name = "HADL")
+    
+    sdm_dt <- Reduce(function(x, y) merge(x, y, by = c("lon", "lat", "time")),
+                     list(as.data.table(gfdl_dt), as.data.table(ipsl_dt), as.data.table(hadl_dt)))
+    
+    sdm_dt[, date := as.Date("1900-01-01") + as.numeric(time)]
+    sdm_dt[, time := NULL]
+    
+    # 🔁 Join precomputed distance & land mask
+    sdm_dt <- merge(sdm_dt, grid, by = c("lon", "lat"))
+    sdm_dt <- sdm_dt[distLand < 500000]
+    
+    # Compute mean SDM by date and port
+    result <- sdm_dt[, .(
+      SDM_60_GFDL = mean(GFDL, na.rm = TRUE),
+      SDM_60_IPSL = mean(IPSL, na.rm = TRUE),
+      SDM_60_HADL = mean(HADL, na.rm = TRUE)
+    ), by = .(date, PORT_NAME, AGENCY_CODE)]
+    
+    result[, `:=`(
+      LANDING_YEAR = year(date),
+      LANDING_MONTH = month(date),
+      LANDING_DAY = day(date)
+    )]
+    
+    return(result)
+  }, .progress = TRUE)
+})
 
-# Run iteration to obtain SDM by ports
-for (y in 2070:2070) {
-  for (m in 1:12) {
-    for (j in 1:nrow(ports)) {
-      # Read netcdf
-      dat <- nc_open(paste0("C:\\Data\\Future Projections CPS SC-GAMs ROMS Domain\albSDMs_proj_1_", paste0(as.character(m), paste0("_", as.character(y)))))
-      lon <- ncvar_get(dat, "lon")
-      lat <- ncvar_get(dat, "lat")
-      tim <- ncvar_get(dat, "time")
-      predSDM <- ncvar_get(dat, "predGAM")
-      
-      # Close the netcdf
-      nc_close(dat)			
-      
-      # Reshape the 3D array so we can map it, change the time field to be date
-      dimnames(predSDM) <- list(lon = lon, lat = lat, tim = tim)
-      sdmMelt <- reshape2::melt(predSDM, value.name = "predSDM")
-      sdmMelt$dt <- as.Date("1900-01-01") + days(sdmMelt$tim)			
-      
-      # Optional (but recommended): trim predictions to within 300-500km of the coast
-      if(!exists("distLand")) {
-        distLand <- (read.csv(here::here("SDM", "DistLandROMSPoints.csv"), head=TRUE, sep=","))[c("lon","lat","distLand")]
-      }
-      sdmMelt <- dplyr::full_join(sdmMelt, distLand, by = c("lon", "lat"))
-      sdmMelt <- subset(sdmMelt, sdmMelt$distLand < 500000)			
-      
-      sdmMelt <- sdmMelt %>%
-        group_by(lat, lon) %>%
-        summarize(exp_prob = mean(predSDM, na.rm = T))	%>%
-        ungroup(.) %>%
-        mutate(dist = by(., 1:nrow(.), function(row) {
-          distHaversine(c(row$lon, row$lat), c(ports[j,]$Longitude, ports[j,]$Latitude))
-        })) %>%
-        mutate(dist = dist / 1000) 
-      
-      
-      # Filter three different distance bands
-      
-      dat_prob_60 <- sdmMelt %>%
-        dplyr::filter(dist <= 60)
-      
-      SDM_mean_60 <- mean(dat_prob_60$exp_prob, na.rm = T)
-      
-      SDM_port <- SDM_port %>%
-        add_row(LANDING_YEAR = y, LANDING_MONTH = m, PORT_NAME = as.character(ports[j, 1]),
-                SDM_60 = SDM_mean_60)
-      
-      print(y)
-      print(m)
-      print(j)
-    }
-  }
-  
-  # Save database each year
-  write_csv(SDM_port, file = "data/SDM/PSDN_SDM_port_month_2013.csv")
-}
-
-
-# ##################
-#   # Year 2019 #
-# ##################
-#   
-# # Run iteration to obtain SDM by ports for year 2019
-#    for (m in 1:8) {
-#      for (j in 1:nrow(ports)) {
-#        # Read netcdf
-#        dat <- nc_open(paste0("G:/My Drive/Project/Data/SDM/sardine/sard_", paste0(as.character(m), paste0("_2019_GAM.nc"))))
-#        lon <- ncvar_get(dat, "lon")
-#        lat <- ncvar_get(dat, "lat")
-#        tim <- ncvar_get(dat, "time")
-#        predSDM <- ncvar_get(dat, "predGAM")
-#        
-#        # Close the netcdf
-#        nc_close(dat)			
-#        
-#        # Reshape the 3D array so we can map it, change the time field to be date
-#        dimnames(predSDM) <- list(lon = lon, lat = lat, tim = tim)
-#        sdmMelt <- reshape2::melt(predSDM, value.name = "predSDM")
-#        sdmMelt$dt <- as.Date("1900-01-01") + days(sdmMelt$tim)			
-#        
-#        # Optional (but recommended): trim predictions to within 300-500km of the coast
-#        if(!exists("distLand")) {
-#          distLand <- (read.csv(here::here("SDM", "DistLandROMSPoints.csv"), head=TRUE, sep=","))[c("lon","lat","distLand")]
-#        }
-#        sdmMelt <- dplyr::full_join(sdmMelt, distLand, by = c("lon", "lat"))
-#        sdmMelt <- subset(sdmMelt, sdmMelt$distLand < 500000)			
-#        
-#        
-#        sdmMelt <- sdmMelt %>%
-#          group_by(lat, lon) %>%
-#          summarize(exp_prob = mean(predSDM, na.rm = T))	%>%
-#          ungroup(.) %>%
-#          mutate(dist = by(., 1:nrow(.), function(row) {
-#            distHaversine(c(row$lon, row$lat), c(ports[j,]$Longitude, ports[j,]$Latitude))
-#          })) %>%
-#          mutate(dist = dist / 1000) 
-#        
-#        
-#        # Filter three different distance bands
-#        
-#        dat_prob_60 <- sdmMelt %>%
-#          dplyr::filter(dist <= 60)
-#        
-#        SDM_mean_60 <- mean(dat_prob_60$exp_prob, na.rm = T)
-#        
-#        SDM_port <- SDM_port %>%
-#          add_row(LANDING_YEAR = 2019, LANDING_MONTH = m, PORT_NAME = as.character(ports[j, 1]),
-#                  SDM_60 = SDM_mean_60)
-#        
-#        print(m)
-#        print(j)
-#        
-#      }
-#    }
-#    
-#    # Save database each year
-#    write_csv(SDM_port, file = "data/SDM/PSDN_SDM_port_month.csv")
-#  
+# 💾 Combine and write to file
+SDM_all <- rbindlist(results, fill = TRUE)
+fwrite(SDM_all, "C:/Data/PSDN_SDM_port_day.csv")
