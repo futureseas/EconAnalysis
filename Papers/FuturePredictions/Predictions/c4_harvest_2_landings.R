@@ -9,7 +9,8 @@
 #   B  threshold     : active if expected fishing days >= 1
 #   C  intensity     : harvest = E[days] * E[Q | active] / dbar_s
 #                      (dbar_s = observed mean fishing days per active
-#                       vessel-month for species s in the DCM data)   [main]
+#                       vessel-port-month for species s in the DCM data,
+#                       matching the landings data definition)      [main]
 ###############################################################################
 
 rm(list = ls())
@@ -38,9 +39,12 @@ raw <- readRDS(file.path(GD, "part_model_c4.rds")) %>%
 # --------------------------------------------------------------------------
 # Observed benchmarks
 # --------------------------------------------------------------------------
-# (i) DCM data 2013-2017: active vessel-months and fishing days per active month
+# (i) DCM data 2013-2017: active vessel-port-months and fishing days per active
+#     month. Defined at vessel x port x month, matching the landings data, where
+#     an observation is a vessel's positive landings of a species in a port-month.
 obs_vm <- raw %>% filter(fished == 1, selection != "no_participation") %>%
-  count(fished_vessel_anon, year = year(set_date), month = month(set_date), SPECIES,
+  mutate(PORT = toupper(substr(selection, 1, 3))) %>%
+  count(fished_vessel_anon, year = year(set_date), month = month(set_date), SPECIES, PORT,
         name = "days")
 dbar <- obs_vm %>% group_by(SPECIES) %>% summarise(dbar = mean(days))
 obs_vm_year <- obs_vm %>% group_by(SPECIES, year) %>%
@@ -229,52 +233,7 @@ sdm_ctx <- sdm_all %>% filter(run != "VALID", PORT %in% c("LAA", "MNA", "SBA", "
   group_by(run, PORT) %>% summarise(across(c(MSQD_SDM_90, PSDN_SDM_60, NANC_SDM_20), mean), .groups = "drop")
 write_csv(sdm_ctx, file.path(OUT, "sdm_means_c4_ports.csv"))
 
-# --------------------------------------------------------------------------
-# Figures
-# --------------------------------------------------------------------------
-ink <- "#0b0b0b"; ink2 <- "#52514e"; grid <- "#e6e5e0"
-th <- theme_minimal(base_size = 10) +
-  theme(panel.grid.minor = element_blank(), panel.grid.major.x = element_blank(),
-        panel.grid.major.y = element_line(color = grid, linewidth = 0.3),
-        axis.text = element_text(color = ink2), axis.title = element_text(color = ink2),
-        strip.text = element_text(face = "bold", color = ink, hjust = 0),
-        legend.position = "top", legend.title = element_blank(),
-        plot.title = element_text(face = "bold", color = ink))
-run_cols <- c(HIST = "#8a8984", GFDL = "#2a78d6", IPSL = "#eb6834", HADL = "#1baf7a")
-rule_cols <- c("Observed" = ink, "A: probabilistic" = "#2a78d6",
-               "B: threshold" = "#eb6834", "C: intensity" = "#1baf7a")
-
-rule_cols <- c("Observed" = ink, "Predicted (rule C)" = "#2a78d6")
-fv <- val %>% select(SPECIES, year, Observed = obs_tons, `Predicted (rule C)` = H_C) %>%
-  pivot_longer(-c(SPECIES, year)) %>%
-  mutate(name = factor(name, levels = names(rule_cols)), v = value / 1000)
-g1 <- ggplot(fv, aes(year, v, color = name)) +
-  annotate("rect", xmin = 2012.5, xmax = 2017.5, ymin = -Inf, ymax = Inf, fill = "#f1f0ec") +
-  annotate("text", x = 2015, y = Inf, label = "DCM sample", vjust = 1.5, size = 2.6, color = ink2) +
-  geom_line(aes(linewidth = name == "Observed")) + geom_point(size = 1.2) +
-  scale_linewidth_manual(values = c(`TRUE` = 1, `FALSE` = 0.6), guide = "none") +
-  scale_color_manual(values = rule_cols) +
-  facet_wrap(~SPECIES, scales = "free_y", ncol = 2) +
-  labs(x = NULL, y = "Cluster-4 landings (thousand t / yr)") + th
-ggsave(file.path(OUT, "fig1_validation.png"), g1, width = 7, height = 3, dpi = 200, bg = "white")
-
-fd <- proj_days %>% mutate(run = factor(run, levels = names(run_cols)),
-                           SPECIES = factor(SPECIES, levels = c("MSQD", "NANC", "PSDN", "CMCK", "YTNA", "BTNA")))
-g2 <- ggplot(fd, aes(SPECIES, days, fill = run)) +
-  geom_col(position = position_dodge(width = 0.8), width = 0.72, color = "white", linewidth = 0.4) +
-  scale_fill_manual(values = run_cols, labels = c(HIST = "Current (2000-19)", GFDL = "GFDL 2070-90",
-                                                  IPSL = "IPSL 2070-90", HADL = "HADL 2070-90")) +
-  labs(x = NULL, y = "Expected fishing days / yr (fleet)") + th
-ggsave(file.path(OUT, "fig2_days.png"), g2, width = 7, height = 2.8, dpi = 200, bg = "white")
-
-fp <- proj_port %>% mutate(run = factor(run, levels = names(run_cols)), v = H_C / 1000)
-g3 <- ggplot(fp, aes(PORT, v, fill = run)) +
-  geom_col(position = position_dodge(width = 0.8), width = 0.72, color = "white", linewidth = 0.4) +
-  scale_fill_manual(values = run_cols, labels = c(HIST = "Current (2000-19)", GFDL = "GFDL 2070-90",
-                                                  IPSL = "IPSL 2070-90", HADL = "HADL 2070-90")) +
-  facet_wrap(~SPECIES, scales = "free", nrow = 1) +
-  labs(x = NULL, y = "Harvest (thousand t / yr)") + th
-ggsave(file.path(OUT, "fig3_harvest_port.png"), g3, width = 7, height = 2.8, dpi = 200, bg = "white")
+# Figures: see c4_harvest_3_figures.R (reads the CSVs written above)
 
 print(val_stats, n = 50); print(proj_H); print(decomp); print(proj_days, n = 30)
 cat("Step 2 finished\n")

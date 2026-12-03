@@ -2,9 +2,9 @@
   SPECIES pred_days pred_vm_A obs_vm obs_days
   <chr>       <dbl>     <dbl>  <int>    <int>
 1 BTNA         98.8      93.0     27       52
-2 CMCK        474.      377.     168      425
-3 MSQD       9062.     3472.    1042     9048
-4 NANC        932.      602.     151      936
+2 CMCK        474.      377.     177      425
+3 MSQD       9062.     3472.    1399     9048
+4 NANC        932.      602.     152      936
 5 PSDN        197.      165.     103      272
 6 YTNA        106.       99.7     52      105
 # A tibble: 16 × 9
@@ -16,8 +16,8 @@
  4 MSQD    H_A_noexp Out-of-sa…      15   34910.   216846.  6.21   -0.456  9.37 
  5 MSQD    H_B       In-sample…       5   43333.   111634.  2.58    0.192  2.39 
  6 MSQD    H_B       Out-of-sa…      15   34910.    92089.  2.64   -0.467  3.43 
- 7 MSQD    H_C       In-sample…       5   43333.    46325.  1.07    0.253  0.666
- 8 MSQD    H_C       Out-of-sa…      15   34910.    36933.  1.06   -0.450  1.09 
+ 7 MSQD    H_C       In-sample…       5   43333.    62196.  1.44    0.253  0.963
+ 8 MSQD    H_C       Out-of-sa…      15   34910.    49587.  1.42   -0.450  1.58 
  9 PSDN    H_A       In-sample…       3    3384.     8962.  2.65    0.860  4.77 
 10 PSDN    H_A       Out-of-sa…      13   24687.    13499.  0.547   0.388  0.411
 11 PSDN    H_A_noexp In-sample…       3    3384.    34953. 10.3     0.779 25.8  
@@ -29,29 +29,29 @@
 # A tibble: 12 × 5
    run   SPECIES     H_A      H_B    H_C
    <chr> <chr>     <dbl>    <dbl>  <dbl>
- 1 GFDL  MSQD    142229. 102922.  40886.
- 2 GFDL  NANC      5308.   2899.   1485.
+ 1 GFDL  MSQD    142229. 102922.  54893.
+ 2 GFDL  NANC      5308.   2899.   1495.
  3 GFDL  PSDN     12307.    584.   5495.
- 4 HADL  MSQD    134061.  94659.  36408.
- 5 HADL  NANC      6423.   3557.   1956.
+ 4 HADL  MSQD    134061.  94659.  48881.
+ 5 HADL  NANC      6423.   3557.   1969.
  6 HADL  PSDN      9332.      0    3914.
- 7 HIST  MSQD    133160.  99257.  39972.
- 8 HIST  NANC      3564.   1643.    889.
+ 7 HIST  MSQD    133160.  99257.  53667.
+ 8 HIST  NANC      3564.   1643.    895.
  9 HIST  PSDN     15156.   1801.   7091.
-10 IPSL  MSQD    133796.  95466.  37612.
-11 IPSL  NANC      6406.   3578.   1987.
+10 IPSL  MSQD    133796.  95466.  50498.
+11 IPSL  NANC      6406.   3578.   2000.
 12 IPSL  PSDN     10996.     74.0  4660.
 # A tibble: 9 × 8
   run   SPECIES     H0     H1 d_participation d_landings d_interaction
   <chr> <chr>    <dbl>  <dbl>           <dbl>      <dbl>         <dbl>
-1 GFDL  MSQD    39873. 41074.          -1811.     4221.        -1210. 
-2 GFDL  NANC      885.  1478.            470.       56.2          67.5
+1 GFDL  MSQD    53534. 55147.          -2431.     5667.        -1624. 
+2 GFDL  NANC      890.  1488.            473.       56.5          67.9
 3 GFDL  PSDN     7001.  5523.          -1976.      278.          220. 
-4 HADL  MSQD    39873. 36466.          -5150.     4567.        -2823. 
-5 HADL  NANC      885.  1949.            816.       94.7         154. 
+4 HADL  MSQD    53534. 48960.          -6915.     6131.        -3790. 
+5 HADL  NANC      890.  1962.            821.       95.3         155. 
 6 HADL  PSDN     7001.  3923.          -3691.     1031.         -418. 
-7 IPSL  MSQD    39873. 37647.          -3590.     3154.        -1791. 
-8 IPSL  NANC      885.  1982.            841.       96.0         160. 
+7 IPSL  MSQD    53534. 50545.          -4820.     4235.        -2404. 
+8 IPSL  NANC      890.  1995.            846.       96.7         161. 
 9 IPSL  PSDN     7001.  4687.          -3212.     1126.         -228. 
 # ℹ 1 more variable: pct_change <dbl>
 # A tibble: 24 × 3
