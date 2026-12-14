@@ -1,5 +1,5 @@
 <!-- Mirror of Google Doc "c4_aggregate_harvest" (1Rec9xItLhY3l_atrhFOrmhlH88CDf42QvOGPKHCjWN4).
-     Revision: AHj4eMSEyFMKQ9q9FBiYlatrlgeh8djzmPy7RczbWpwB33WimQ68optuCegOfhyDCyrV3Y91swEYc6UXvvf10RY1qIBu8DEVswRXa2bwtnRz
+     Revision: AHj4eMRgYUX1D1uDBxNJuElWfx_t2GeB3p-mdcYCR_IgyRaqLbkZqulX0mefxI75p8DAkAciAikXF1fzuZfK1LfW4PktaGl9IK_bYJ7niu9J
      Do not edit here: edit the Google Doc and re-sync. -->
 
 # Climate-driven species distributions, participation and aggregate harvest: projections for a CPS fleet segment
@@ -143,7 +143,7 @@ The decomposition shows that the participation margin drives the projections. Fo
 1. *Fixed fleet and preferences.* The 46 vessels, their 2013–2017 preferences, prices and non-SDM covariates are held fixed. There is no price feedback, entry or exit, or quota (the sardine fishery is assumed open in all projection runs). The pre-2013 sardine validation shows how far behavior can drift.
 1. *Interannual dynamics.* SDMs explain little of the year-to-year variation in aggregate landings (e.g., the 2015–2019 squid decline). Results are statements about 20-year means.
 1. *Coverage.* NANC landings for “Southern CCS industrial squid-specialist” rely on population-level effects of a model estimated on other clusters. CMCK and the tunas enter only through effort. Results use posterior means; the ESM spread is the only uncertainty reported here.
-1. {++Live bait.++}{++ Live bait is not well represented in PacFIN, because it is reported in CDFW live-bait logbooks rather than on fish tickets. In these logbooks (2000–2018), market squid accounts for only 128 t in total, so the omission does not affect the squid results. Live-bait catch is mostly Pacific sardine and northern anchovy, and 86% of it is taken in the San Diego area, which is not among the segment's alternatives. Most of the rest is taken in the Los Angeles area. The logbooks do not identify vessels, so we cannot tell whether vessels in this segment fish for live bait.++}
+1. {++Live bait.++}{++ Live bait is not well represented in PacFIN, because it is reported in CDFW live-bait logbooks rather than on fish tickets. In these logbooks (2000–2018), market squid accounts for only 128 t in total, so the omission does not affect the squid results. Live-bait catch is mostly Pacific sardine and northern anchovy, and 86% of it is taken in the San Diego area, which is not among the segment's alternatives. Most of the rest is taken in the Los Angeles area. The logbooks do not identify vessels, but Quezada et al. (2024) find that bait is a relevant source of revenue only for Pacific Northwest fleet segments, and not for the “Southern CCS industrial squid-specialist” segment.++}
 1. *Extension.* The same code runs for Clusters 5–7 by swapping the DCM and its alternatives. Pooling clusters would give fleet-wide harvest and allow quota constraints to be imposed.
 1. SDM might not 
 
@@ -164,6 +164,7 @@ Next steps are to extend the analysis to the other fleet segments.
 ## Comments in the Google Doc
 
 - **Felipe Javier Quezada Escalona** [OPEN] on "connects": not sure about this verb
+- **Felipe Javier Quezada Escalona** [OPEN] on "Live bait.": PacFIN check still pending: the fish tickets record bait sales with product use code "B", so we could measure the share of C4 landings sold as bait (and compare clusters). I lost access to PacFIN.
 - **Felipe Javier Quezada Escalona** [RESOLVED] on "Expected landings in an active month": Check the rule we use in CJFAS to say a month was active... Might affect previous equation
   - **Felipe Javier Quezada Escalona**: 
 - **Felipe Javier Quezada Escalona** [OPEN] on "entry or exit,": I remember trying to explore this but all the vessel where active every season during the sample period
