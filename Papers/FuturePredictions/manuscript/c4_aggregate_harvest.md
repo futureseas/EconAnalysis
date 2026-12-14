@@ -1,5 +1,5 @@
 <!-- Mirror of Google Doc "c4_aggregate_harvest" (1Rec9xItLhY3l_atrhFOrmhlH88CDf42QvOGPKHCjWN4).
-     Revision: AHj4eMTbT5VJ70Y6Y50AHCkLbpJowUA-9gjkHDUVXQ0mcHGgfm1aj2OPH79v8jBNF3o7rq9fVtWzeASy2GN-uhFH6_HrwlGvP91iSU2l32D6
+     Revision: AHj4eMSEyFMKQ9q9FBiYlatrlgeh8djzmPy7RczbWpwB33WimQ68optuCegOfhyDCyrV3Y91swEYc6UXvvf10RY1qIBu8DEVswRXa2bwtnRz
      Do not edit here: edit the Google Doc and re-sync. -->
 
 # Climate-driven species distributions, participation and aggregate harvest: projections for a CPS fleet segment
@@ -143,6 +143,7 @@ The decomposition shows that the participation margin drives the projections. Fo
 1. *Fixed fleet and preferences.* The 46 vessels, their 2013–2017 preferences, prices and non-SDM covariates are held fixed. There is no price feedback, entry or exit, or quota (the sardine fishery is assumed open in all projection runs). The pre-2013 sardine validation shows how far behavior can drift.
 1. *Interannual dynamics.* SDMs explain little of the year-to-year variation in aggregate landings (e.g., the 2015–2019 squid decline). Results are statements about 20-year means.
 1. *Coverage.* NANC landings for “Southern CCS industrial squid-specialist” rely on population-level effects of a model estimated on other clusters. CMCK and the tunas enter only through effort. Results use posterior means; the ESM spread is the only uncertainty reported here.
+1. {++Live bait.++}{++ Live bait is not well represented in PacFIN, because it is reported in CDFW live-bait logbooks rather than on fish tickets. In these logbooks (2000–2018), market squid accounts for only 128 t in total, so the omission does not affect the squid results. Live-bait catch is mostly Pacific sardine and northern anchovy, and 86% of it is taken in the San Diego area, which is not among the segment's alternatives. Most of the rest is taken in the Los Angeles area. The logbooks do not identify vessels, so we cannot tell whether vessels in this segment fish for live bait.++}
 1. *Extension.* The same code runs for Clusters 5–7 by swapping the DCM and its alternatives. Pooling clusters would give fleet-wide harvest and allow quota constraints to be imposed.
 1. SDM might not 
 
