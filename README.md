@@ -4,23 +4,27 @@ Economic analysis of US West Coast CPS fisheries (Pacific sardine, Northern anch
 
 ## Papers
 
-- **`Papers/Landings/`** — Landings paper (CJFAS). How species availability and regulations affect landings of CPS species.
-- **`Papers/Participation/`** — Participation paper (Ecological Economics). Nested logit / DCM for vessel location and target-species decisions using PacFIN data across vessel clusters c4–c7. Ver [Papers/Participation/README.md](Papers/Participation/README.md).
-- **`Papers/FuturePredictions/`** — paper en progreso.
+- **`Papers/Landings/`**: Landings paper (CJFAS). How species availability and regulations affect landings of CPS species.
+- **`Papers/Participation/`**: Participation paper (Ecological Economics). Nested logit / DCM for vessel location and target-species decisions using PacFIN data across vessel clusters c4–c7. See [Papers/Participation/README.md](Papers/Participation/README.md).
+- **`Papers/FuturePredictions/`**: Paper in progress. Links species distribution models, participation and landings models to project the harvest of a fleet segment under climate change.
 
 ## Shared
 
-- **`Shared/`** — recursos compartidos entre papers: `Data/`, `Functions/`, `MMSI/`, `Documents/`, `GameTheory/`, `Figures/`.
+- **`Shared/`**: Resources shared across papers: `Data/`, `Functions/`, `MMSI/`, `Documents/`, `GameTheory/`, `Figures/`.
 
 ## Archive
 
-- **`Archive/`** — código viejo o auxiliar: `AtlantisEcon/`, `Other_code/`, `EconProject.mmp`.
+- **`Archive/`**: Old or auxiliary code: `AtlantisEcon/`, `Other_code/`, `EconProject.mmp`.
 
-## Portable paths con `here()`
+## Confidential data
 
-Todos los scripts R en `Papers/Participation/code/R/estimation/main/` usan el paquete [`here`](https://here.r-lib.org/) anclado en `EconAnalysis.Rproj` (raíz del repo). Esto hace los scripts portables entre máquinas — no se necesita editar `setwd("D:/...")` al cambiar de computador.
+This repository is public. Confidential data (PacFIN fish tickets, state logbooks, and any file with real vessel identifiers) must never be committed. Keep those files on local disk and list them in `.gitignore`. Use anonymized vessel IDs in any output that is committed.
 
-Patrón estándar al inicio de cada script:
+## Portable paths with `here()`
+
+All R scripts in `Papers/Participation/code/R/estimation/main/` use the [`here`](https://here.r-lib.org/) package, anchored at `EconAnalysis.Rproj` (the repository root). This makes the scripts portable across machines: there is no need to edit `setwd("D:/...")` when switching computers.
+
+Standard pattern at the top of each script:
 
 ```r
 library(here)
@@ -30,12 +34,12 @@ sdm_dir       <- file.path(part_dir, "code", "SDMs")
 apollo_dir    <- file.path(part_dir, "Results", "apollo")
 pred_dir      <- file.path(part_dir, "Results", "predictions")
 r_output_dir  <- file.path(part_dir, "Results", "r_output")
-shared_dir    <- here::here("Shared")  # sólo escenarios / datos compartidos
+shared_dir    <- here::here("Shared")  # scenarios / shared data only
 setwd(part_dir)
 ```
 
-**Requisito:** abrir R a través de `EconAnalysis.Rproj` (o tener el working directory dentro del repo) para que `here()` localice la raíz correctamente.
+**Requirement:** open R through `EconAnalysis.Rproj` (or keep the working directory inside the repository) so that `here()` finds the root.
 
-## Reorganización 2026-04-22
+## Reorganization (2026-04-22)
 
-Estructura plana (~25 carpetas en raíz) migrada a `Papers/` + `Shared/` + `Archive/`. La carpeta `Participation/` específicamente tuvo una reorganización profunda y limpieza de archivos viejos (717 MB → 97 MB en `r_output/`). Ver el README del paper para detalles.
+The flat layout (~25 folders at the root) was migrated to `Papers/` + `Shared/` + `Archive/`. The `Participation/` folder in particular was reorganized and old files were removed (717 MB → 97 MB in `r_output/`). See the paper's README for details.
