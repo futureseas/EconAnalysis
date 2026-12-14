@@ -1,5 +1,5 @@
 <!-- Mirror of Google Doc "c4_aggregate_harvest" (1Rec9xItLhY3l_atrhFOrmhlH88CDf42QvOGPKHCjWN4).
-     Revision: AHj4eMTd1UULpmwuUyP80OrhfX--pmo0D6uDZCo8DuZuMsDa_OwB18KpPEtaYzbLVyAf8_2Aaaj-bk20lY2b19oNj5iKJBhuFYz91aSHrQlS
+     Revision: AHj4eMTbT5VJ70Y6Y50AHCkLbpJowUA-9gjkHDUVXQ0mcHGgfm1aj2OPH79v8jBNF3o7rq9fVtWzeASy2GN-uhFH6_HrwlGvP91iSU2l32D6
      Do not edit here: edit the Google Doc and re-sync. -->
 
 # Climate-driven species distributions, participation and aggregate harvest: projections for a CPS fleet segment
@@ -22,7 +22,7 @@ Previous work estimated three building blocks for the U.S. West Coast coastal pe
 
 This article connects them to answer one question: how much does climate-driven change in species availability change the aggregate harvest of a fleet segment once vessels are allowed to re-allocate effort across species and ports? We apply the linked models to the “Southern CCS industrial squid-specialist” fleet segment, formed by 46 vessels that participate in Los Angeles, Monterey, Santa Barbara, San Francisco and Morro Bay areas, comparing current SDMs (2000–2019) with SDMs projected for 2070–2090 under three downscaled earth-system models (GFDL, IPSL, HADL) [forcing scenario??? These are the ones that were retrieved from Barb’s folder]. We use the published specifications, re-estimated for forecasting as described below. Full methods are in the cited papers; here we describe only how the models are linked and how well they reproduce observed landings.
 
-The paper proceeds as follows.….
+The paper proceeds as follows.{--….--}{++ Section 2 describes how the three models are linked, from daily participation choices to monthly activity and from monthly activity to landings. Section 3 tests how well the linked models reproduce the segment's observed landings, in and out of sample. It then projects effort and harvest under the three climate models and decomposes the change in harvest into a participation margin and a landings margin. Section 4 discusses caveats and next steps, and Section 5 concludes.++}
 
 # 2. Methods
 
